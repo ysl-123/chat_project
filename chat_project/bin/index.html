@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <title>MyChat 客户端 (最终完整版)</title>
+    <style>
+        /* ==================== */
+        /* 全局样式        */
+        /* ==================== */
+        body {
+            font-family: "Microsoft YaHei", sans-serif;
+            padding: 20px;
+            background-color: #f0f2f5;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* 登录/注册框 */
+        .auth-box {
+            width: 300px;
+            margin: 100px auto;
+            padding: 30px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .auth-box h2 {
+            text-align: center;
+            color: #333;
+        }
+
+        .auth-box input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 10px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+
+        .auth-box button {
+            width: 100%;
+            padding: 10px;
+            background: #1890ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .auth-box button:hover {
+            background: #40a9ff;
+        }
+
+        .auth-box button.secondary {
+            background: white;
+            color: #1890ff;
+            margin-top: 10px;
+            font-weight: normal;
+        }
+
+        .auth-box button.secondary:hover {
+            background: #f0f0f0;
+        }
+
+        /* 主界面容器 */
+        #main-container {
+            display: flex;
+            height: 80vh;
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        /* 左侧侧边栏 */
+        .sidebar {
+            width: 260px;
+            background: #f7f7f7;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .user-info {
+            padding: 15px;
+            border-bottom: 1px solid #ddd;
+            background: #e6f7ff;
+        }
+
+        .sidebar h4 {
+            padding: 10px 15px;
+            margin: 0;
+            background: #ececec;
+            color: #666;
+            font-size: 13px;
+            border-bottom: 1px solid #ddd;
+            border-top: 1px solid #ddd;
+        }
+
+        .user-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .user-list li {
+            padding: 10px 15px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+            font-size: 14px;
+        }
+
+        .user-list li:hover {
+            background: #e6f7ff;
+        }
+
+        .user-list li.active {
+            background: #bae7ff;
+        }
+
+        .action-bar {
+            padding: 10px;
+            background: #fff;
+            border-top: 1px solid #ddd;
+            display: flex;
+            gap: 5px;
+        }
+
+        .action-bar button {
+            flex: 1;
+            border: none;
+            padding: 8px 0;
+            color: white;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        /* 聊天区域 */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #f5f5f5;
+        }
+
+        /* 聊天头部：包含标题和退群按钮 */
+        .chat-header {
+            padding: 15px;
+            background: #fff;
+            border-bottom: 1px solid #e0e0e0;
+            font-weight: bold;
+            font-size: 16px;
+            z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            /* 两端对齐 */
+            align-items: center;
+        }
+
+        /* 退群红色按钮样式 */
+        .btn-danger {
+            background-color: #ff4d4f;
+            color: white;
+            border: none;
+            padding: 5px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: normal;
+        }
+
+        .btn-danger:hover {
+            background-color: #ff7875;
+        }
+
+        .msg-list {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* 加载更多历史记录的样式 */
+        .history-loader {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: #1890ff;
+            cursor: pointer;
+            padding: 5px;
+        }
+
+        .history-loader:hover {
+            text-decoration: underline;
+        }
+
+        .history-no-more {
+            color: #999;
+            cursor: default;
+            text-decoration: none !important;
+        }
+
+        /* 消息气泡 */
+        .msg-row {
+            display: flex;
+            align-items: flex-start;
+            max-width: 80%;
+        }
+
+        .msg-left {
+            align-self: flex-start;
+        }
+
+        .msg-left .bubble {
+            background: #fff;
+            border: 1px solid #ededed;
+            border-radius: 0 10px 10px 10px;
+        }
+
+        .msg-right {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        .msg-right .msg-name {
+            text-align: right;
+        }
+
+        .msg-right .bubble {
+            background: #95ec69;
+            border-radius: 10px 0 10px 10px;
+        }
+
+        .bubble {
+            padding: 8px 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+            word-wrap: break-word;
+            white-space: pre-wrap;
+            position: relative;
+        }
+
+        .msg-name {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+
+        /* === 消息状态图标样式 === */
+        .msg-status {
+            font-size: 12px;
+            margin-right: 8px;
+            align-self: center;
+            width: 16px;
+            text-align: center;
+        }
+
+        .status-sending::before {
+            content: "↻";
+            display: inline-block;
+            color: #999;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .status-success::before {
+            content: "✓";
+            color: #52c41a;
+            font-weight: bold;
+        }
+
+        .status-fail::before {
+            content: "!";
+            color: #ff4d4f;
+            font-weight: bold;
+            border: 1px solid #ff4d4f;
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            display: inline-block;
+            line-height: 14px;
+        }
+
+        /* 输入框 */
+        .input-area {
+            padding: 20px;
+            background: #fff;
+            border-top: 1px solid #e0e0e0;
+            display: flex;
+        }
+
+        .input-area input {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-right: 10px;
+            outline: none;
+        }
+
+        .input-area input:focus {
+            border-color: #1890ff;
+        }
+
+        .input-area button {
+            padding: 0 25px;
+            background: #1890ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .input-area button:hover {
+            background: #40a9ff;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div id="login-panel" class="auth-box">
+        <h2>MyChat 登录</h2>
+        <input type="text" id="login-id" placeholder="输入 ID (例如: 1)">
+        <input type="password" id="login-pwd" placeholder="输入密码">
+        <button onclick="doLogin()">登 录</button>
+        <button class="secondary" onclick="toReg()">没有账号？去注册</button>
+    </div>
+
+    <div id="reg-panel" class="auth-box hidden">
+        <h2>注册新账号</h2>
+        <input type="text" id="reg-name" placeholder="设置昵称">
+        <input type="password" id="reg-pwd" placeholder="设置密码">
+        <button onclick="doReg()">注 册</button>
+        <button class="secondary" onclick="toLogin()">返回登录</button>
+    </div>
+
+    <div id="main-container" class="hidden">
+        <div class="sidebar">
+            <div class="user-info">
+                <div>用户: <b id="curr-user-name">...</b></div>
+                <div style="font-size:12px; color:#666; margin-top:4px;">ID: <span id="curr-user-id">0</span></div>
+                <button onclick="doLogout()"
+                    style="margin-top:10px; background:#ff4d4f; width:100%; padding:6px; font-size:12px; color:white; border:none; border-radius:4px; cursor:pointer;">
+                    退出登录
+                </button>
+                <div style="margin-top: 15px; text-align: center; border-top: 1px dashed #ccc; padding-top: 10px;">
+                    <a href="javascript:void(0)" onclick="handleDeleteUser()"
+                        style="font-size: 12px; color: #999; text-decoration: underline;">
+                        注销当前账号 (永久删除)
+                    </a>
+                </div>
+
+            </div>
+
+            <h4>好友列表</h4>
+            <ul class="user-list" id="friend-list"></ul>
+
+            <h4>我的群组</h4>
+            <ul class="user-list" id="group-list"></ul>
+
+            <div class="action-bar">
+                <button onclick="handleAddFriend()" style="background:#36cfc9;">加好友</button>
+                <button onclick="handleCreateGroup()" style="background:#40a9ff;">建群</button>
+                <button onclick="handleAddGroup()" style="background:#9254de;">加群</button>
+            </div>
+        </div>
+
+        <div class="chat-area">
+            <div class="chat-header">
+                <span id="chat-title">请选择左侧好友或群组</span>
+                <button id="btn-quit-group" class="btn-danger hidden" onclick="handleQuitGroup()">退出群组</button>
+                <button id="btn-del-friend" class="btn-danger hidden" onclick="handleDeleteFriend()">删除好友</button>
+            </div>
+
+            <div class="msg-list" id="msg-box">
+                <div id="history-status" class="history-loader hidden" onclick="loadMoreHistory()">
+                    点击加载更多历史消息...
+                </div>
+            </div>
+
+            <div class="input-area">
+                <input type="text" id="user-msg" placeholder="输入消息..." onkeydown="if(event.keyCode==13) sendMsg()">
+                <button onclick="sendMsg()">发送</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        //         配置与全局变量
+        // ==========================================
+        var host = window.location.host;
+        // 如果是本地测试，且没用 Nginx 代理，请手动改成 "ws://127.0.0.1:8000"
+        var ws = new WebSocket("ws://" + host);
+        // var ws = new WebSocket("ws://127.0.0.1:8000"); // 备用写死地址
+
+        var myInfo = { id: 0, name: "" };
+
+        // 当前聊天会话状态
+        var currentChat = {
+            id: -1,
+            type: "", // 'friend' 或 'group'
+            minMsgId: -1, // 历史消息游标
+            isNoMore: false
+        };
+
+        var pendingMsgMap = new Map(); // 可靠传输 Map
+
+        // 消息类型定义 (请确保和 C++ public.hpp 一致)
+        const MSG_TYPE = {
+            LOGIN: 1,
+            LOGIN_ACK: 2,
+            LOGOUT: 3,
+            REG: 4,
+            REG_ACK: 5,
+            ONE_CHAT: 6,
+            ADD_FRIEND: 7,
+            CREATE_GROUP: 8,
+            ADD_GROUP: 9,
+            GROUP_CHAT: 10,
+            ADD_FRIEND_ACK: 11,
+            CREATE_GROUP_ACK: 12,
+            ADD_GROUP_ACK: 13,
+            GET_HISTORY: 14,
+            GET_HISTORY_ACK: 15,
+
+            // 【新增】退群相关 ID
+            QUIT_GROUP_REQ: 16, // 客户端发送：请求退群
+            QUIT_GROUP_ACK: 17, // 服务端回复：退群成功 (对应你C++里的 QUIT_GROUP_ACK)
+
+            DELETE_FRIEND_MSG: 18,
+            DELETE_FRIEND_ACK: 19,
+
+            DELETE_USER_REQ: 20,
+            DELETE_USER_ACK: 21,
+            MSG_ACK: 200
+        };
+
+        // ==========================================
+        //         WebSocket 事件
+        // ==========================================
+        ws.onopen = function () { console.log("服务器连接成功！"); };
+
+        ws.onclose = function () { alert("服务器连接断开"); };
+
+        ws.onmessage = function (evt) {
+            var json = JSON.parse(evt.data);
+
+            // 统一错误处理 (除了登录注册)
+            if (json.errno && json.errno !== 0 &&
+                json.msgid !== MSG_TYPE.LOGIN_ACK &&
+                json.msgid !== MSG_TYPE.REG_ACK) {
+                alert(json.errmsg || "操作失败");
+                return;
+            }
+
+            switch (json.msgid) {
+                case MSG_TYPE.LOGIN_ACK: handleLoginAck(json); break;
+                case MSG_TYPE.REG_ACK: handleRegAck(json); break;
+                case MSG_TYPE.ONE_CHAT:
+
+                case MSG_TYPE.GROUP_CHAT:
+                    // 这里涵盖了普通消息 + "用户退出群组"的通知消息(C++发过来的MSG=16)
+                    handleChatMessage(json);
+                    break;
+                case MSG_TYPE.MSG_ACK: handleMsgAck(json); break;
+                case MSG_TYPE.GET_HISTORY_ACK: handleHistoryAck(json); break;
+
+                // 好友/群组操作反馈
+                case MSG_TYPE.ADD_FRIEND_ACK:
+                    if (json.errno == 0) {
+                        // 定义临时变量存储新朋友的信息
+                        var newFriendId, newFriendName;
+
+                        // 情况A：我是发起者 (后端返回包含 friendid 和 friend_name)
+                        if (json.friendid) {
+                            newFriendId = json.friendid;
+                            newFriendName = json.friend_name;
+                        }
+                        // 情况B：我是被添加者 (后端推送包含 id 和 name，代表发起人的信息)
+                        else {
+                            newFriendId = json.id;
+                            newFriendName = json.name;
+                        }
+
+                        alert("好友添加成功: " + newFriendName);
+
+                        // 传入清洗后的正确数据
+                        refreshFriendList({ id: newFriendId, name: newFriendName });
+                    }
+                    break;
+                case MSG_TYPE.CREATE_GROUP_ACK:
+                    if (json.errno == 0) {
+                        alert("建群成功群号:" + json.id);
+                        refreshGroupList({ id: json.id, groupname: json.groupname }); // 修复刷新逻辑
+                    }
+                    break;
+                case MSG_TYPE.ADD_GROUP_ACK:
+                    if (json.errno == 0) {
+                        alert("加群成功");
+                        refreshGroupList({ id: json.groupid, groupname: json.groupname }); // 修复刷新逻辑
+                    }
+                    break;
+
+                // 【新增】处理退群成功的 ACK (ID=17)
+                case MSG_TYPE.QUIT_GROUP_ACK:
+                    handleQuitGroupAck(json);
+                    break;
+
+                case MSG_TYPE.DELETE_FRIEND_ACK:
+                    handleDeleteFriendAck(json);
+                    break;
+
+                // 【新增】在这里添加 case
+                case MSG_TYPE.DELETE_USER_ACK:
+                    handleDeleteUserAck(json);
+                    break;
+            }
+        };
+
+        // ==========================================
+        //         核心聊天逻辑
+        // ==========================================
+
+        // 1. 切换聊天对象
+        function selectChat(id, name, type) {
+            if (currentChat.id === id && currentChat.type === type) return;
+
+            currentChat.id = id;
+            currentChat.type = type;
+            currentChat.minMsgId = -1;
+            currentChat.isNoMore = false;
+
+            document.getElementById("chat-title").innerText = "正在聊天: " + name + (type === 'group' ? " (群)" : "");
+
+            // ✅【修改】按钮显示的互斥逻辑
+            var quitBtn = document.getElementById("btn-quit-group");
+            var delFriendBtn = document.getElementById("btn-del-friend");
+
+            if (type === 'group') {
+                quitBtn.classList.remove("hidden");   // 显示退群
+                delFriendBtn.classList.add("hidden"); // 隐藏删好友
+            } else {
+                quitBtn.classList.add("hidden");      // 隐藏退群
+                delFriendBtn.classList.remove("hidden"); // 显示删好友
+            }
+
+            // 清空屏幕
+            var msgBox = document.getElementById("msg-box");
+            var loader = document.getElementById("history-status");
+            msgBox.innerHTML = "";
+            msgBox.appendChild(loader);
+
+            loader.innerText = "点击加载更多历史消息...";
+            loader.className = "history-loader";
+            loader.classList.remove("history-no-more");
+
+            // 加载历史
+            doLoadHistory();
+        }
+
+        // 2. 点击“加载更多”
+        function loadMoreHistory() {
+            if (currentChat.isNoMore) return;
+            doLoadHistory();
+        }
+
+        // 3. 发送获取历史请求
+        function doLoadHistory() {
+            if (currentChat.id === -1) return;
+
+            var req = {
+                msgid: MSG_TYPE.GET_HISTORY,
+                id: myInfo.id,
+                limit: 10,
+                last_id: currentChat.minMsgId
+            };
+
+            if (currentChat.type === 'friend') req.peerid = currentChat.id;
+            else req.groupid = currentChat.id;
+
+            var loader = document.getElementById("history-status");
+            if (loader) loader.innerText = "加载中...";
+
+            ws.send(JSON.stringify(req));
+        }
+
+        // 4. 处理历史消息返回
+        function handleHistoryAck(json) {
+            var targetId = json.groupid ? json.groupid : json.peerid;
+            var type = json.groupid ? 'group' : 'friend';
+            if (currentChat.id !== targetId || currentChat.type !== type) return;
+
+            var historyVec = json.history;
+            var loader = document.getElementById("history-status");
+
+            if (!historyVec || historyVec.length === 0) {
+                currentChat.isNoMore = true;
+                loader.innerText = "--- 没有更多历史消息了 ---";
+                loader.classList.add("history-no-more");
+                return;
+            }
+
+            var parsedMsgs = [];
+            for (var i = 0; i < historyVec.length; i++) {
+                var m = JSON.parse(historyVec[i]);
+                m.realId = m.msgid || m.id;
+                parsedMsgs.push(m);
+            }
+            parsedMsgs.sort((a, b) => a.realId - b.realId);
+
+            if (parsedMsgs.length > 0) currentChat.minMsgId = parsedMsgs[0].realId;
+
+            var msgBox = document.getElementById("msg-box");
+            var oldScrollHeight = msgBox.scrollHeight;
+            var firstMsgNode = loader.nextSibling;
+
+            parsedMsgs.forEach(msg => {
+                var isMe = (msg.userid === myInfo.id || msg.id === myInfo.id);
+                var rowDiv = createMsgDom(msg.name, msg.msg, isMe, true);
+                msgBox.insertBefore(rowDiv, firstMsgNode);
+            });
+
+            loader.innerText = "点击加载更多历史消息...";
+
+            if (json.last_id === -1 || json.last_id === undefined) {
+                msgBox.scrollTop = msgBox.scrollHeight;
+            } else {
+                msgBox.scrollTop = msgBox.scrollHeight - oldScrollHeight;
+            }
+        }
+
+        // ==========================================
+        //         退群逻辑 (新增)
+        // ==========================================
+
+        // 点击按钮触发
+        function handleQuitGroup() {
+            if (currentChat.id === -1 || currentChat.type !== 'group') return;
+
+            if (!confirm("确定要退出该群组吗？退出后将无法查看历史消息。")) {
+                return;
+            }
+
+            // 发送请求：注意这里用的是 QUIT_GROUP_REQ (20)
+            var req = {
+                msgid: MSG_TYPE.QUIT_GROUP_REQ,
+                id: myInfo.id,
+                groupid: currentChat.id
+            };
+            ws.send(JSON.stringify(req));
+        }
+
+        // 处理后端返回的“退群成功” (ID=17)
+        function handleQuitGroupAck(json) {
+            if (json.errno !== 0) {
+                alert("退群失败: " + json.errmsg);
+                return;
+            }
+
+            var groupid = json.groupid;
+
+            // 1. 从左侧列表中移除该 DOM 元素
+            // 通过我们自定义的 data-id 属性查找
+            var itemToRemove = document.querySelector(`li[data-id='group-${groupid}']`);
+            if (itemToRemove) {
+                itemToRemove.remove();
+            }
+
+            // 2. 如果当前正在看这个群，清空聊天区
+            if (currentChat.id === groupid && currentChat.type === 'group') {
+                document.getElementById("chat-title").innerText = "请选择左侧好友或群组";
+                document.getElementById("msg-box").innerHTML = "";
+                document.getElementById("btn-quit-group").classList.add("hidden");
+
+                // 重置状态
+                currentChat.id = -1;
+                currentChat.type = "";
+            }
+
+            alert("您已成功退出群组");
+        }
+
+
+        // ==========================================
+        //         UI 渲染辅助
+        // ==========================================
+        function createMsgDom(who, text, isMe, isHistory) {
+            var row = document.createElement("div");
+            row.className = "msg-row " + (isMe ? "msg-right" : "msg-left");
+
+            var nameDiv = document.createElement("div");
+            nameDiv.className = "msg-name";
+            nameDiv.innerText = who;
+
+            var bubble = document.createElement("div");
+            bubble.className = "bubble";
+            bubble.innerText = text;
+
+            var contentDiv = document.createElement("div");
+            contentDiv.appendChild(nameDiv);
+            contentDiv.appendChild(bubble);
+
+            if (isMe) {
+                var statusSpan = document.createElement("span");
+                if (!isHistory) {
+                    statusSpan.className = "msg-status status-sending";
+                }
+                row.appendChild(statusSpan);
+                row._statusSpan = statusSpan;
+            }
+            row.appendChild(contentDiv);
+            return row;
+        }
+
+        function sendMsg() {
+            var input = document.getElementById("user-msg");
+            var txt = input.value;
+            if (!txt) return;
+            if (currentChat.id === -1) { alert("请先选择聊天对象"); return; }
+
+            var uuid = generateUUID();
+            var req = {
+                id: myInfo.id, name: myInfo.name, msg: txt, uuid: uuid,
+                msgid: currentChat.type === 'friend' ? MSG_TYPE.ONE_CHAT : MSG_TYPE.GROUP_CHAT
+            };
+
+            if (currentChat.type === 'friend') req.toid = currentChat.id;
+            else req.groupid = currentChat.id;
+
+            ws.send(JSON.stringify(req));
+
+            var row = createMsgDom("我", txt, true, false);
+            document.getElementById("msg-box").appendChild(row);
+            document.getElementById("msg-box").scrollTop = document.getElementById("msg-box").scrollHeight;
+
+            var timerId = setTimeout(function () {
+                if (pendingMsgMap.has(uuid)) {
+                    if (row._statusSpan) row._statusSpan.className = "msg-status status-fail";
+                    pendingMsgMap.delete(uuid);
+                }
+            }, 5000);
+
+            pendingMsgMap.set(uuid, { timerId: timerId, uiElement: row._statusSpan });
+            input.value = "";
+        }
+
+        function handleChatMessage(json) {
+            var isGroup = (json.groupid !== undefined);
+            var remoteId = isGroup ? json.groupid : json.id;
+            var type = isGroup ? 'group' : 'friend';
+
+            if (parseInt(currentChat.id) == parseInt(remoteId) && currentChat.type == type) {
+                var row = createMsgDom(json.name, json.msg, false, false);
+                var msgBox = document.getElementById("msg-box");
+                msgBox.appendChild(row);
+                msgBox.scrollTop = msgBox.scrollHeight;
+            }
+        }
+
+
+        function handleMsgAck(json) {
+            var uuid = json.uuid;
+            if (pendingMsgMap.has(uuid)) {
+                var item = pendingMsgMap.get(uuid);
+                clearTimeout(item.timerId);
+                if (item.uiElement) item.uiElement.className = "msg-status status-success";
+                pendingMsgMap.delete(uuid);
+            }
+        }
+
+        // ==========================================
+        //         基础逻辑
+        // ==========================================
+        function doLogin() {
+            var id = document.getElementById("login-id").value;
+            var pwd = document.getElementById("login-pwd").value;
+            ws.send(JSON.stringify({ msgid: MSG_TYPE.LOGIN, id: parseInt(id), password: pwd }));
+        }
+
+        function handleLoginAck(json) {
+            if (json.errno !== 0) { alert("登录失败: " + json.errmsg); return; }
+            myInfo.id = json.id;
+            myInfo.name = json.name;
+            document.getElementById("curr-user-id").innerText = myInfo.id;
+            document.getElementById("curr-user-name").innerText = myInfo.name;
+
+            document.getElementById("friend-list").innerHTML = "";
+            if (json.friends) json.friends.forEach(f => addFriendToUI(JSON.parse(f)));
+
+            document.getElementById("group-list").innerHTML = "";
+            if (json.groups) json.groups.forEach(g => addGroupToUI(JSON.parse(g)));
+
+            document.getElementById("login-panel").classList.add("hidden");
+            document.getElementById("main-container").classList.remove("hidden");
+
+            if (json.offlinemsg) alert("收到 " + json.offlinemsg.length + " 条离线消息");
+        }
+
+        function doReg() {
+            var name = document.getElementById("reg-name").value;
+            var pwd = document.getElementById("reg-pwd").value;
+            ws.send(JSON.stringify({ msgid: MSG_TYPE.REG, name: name, password: pwd }));
+        }
+        function handleRegAck(json) {
+            if (json.errno === 0) { alert("注册成功 ID: " + json.id); toLogin(); document.getElementById("login-id").value = json.id; }
+            else alert("注册失败");
+        }
+        function doLogout() {
+            ws.send(JSON.stringify({ msgid: MSG_TYPE.LOGOUT, id: myInfo.id }));
+            location.reload();
+        }
+        function generateUUID() {
+            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+                var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+                return v.toString(16);
+            });
+        }
+        function toReg() { document.getElementById("login-panel").classList.add("hidden"); document.getElementById("reg-panel").classList.remove("hidden"); }
+        function toLogin() { document.getElementById("reg-panel").classList.add("hidden"); document.getElementById("login-panel").classList.remove("hidden"); }
+
+        function addFriendToUI(f) {
+            var li = document.createElement("li");
+
+            // ✅【新增】加上 data-id，方便后续通过 JS 删除 DOM
+            li.setAttribute("data-id", "friend-" + f.id);
+
+            li.innerText = f.name + " (ID:" + f.id + ")";
+            li.onclick = function () {
+                document.querySelectorAll(".user-list li").forEach(i => i.classList.remove("active"));
+                li.classList.add("active");
+                selectChat(f.id, f.name, 'friend');
+            };
+            document.getElementById("friend-list").appendChild(li);
+        }
+
+        // 【修改】添加群组到UI，增加 data-id 属性
+        function addGroupToUI(g) {
+            var li = document.createElement("li");
+            li.setAttribute("data-id", "group-" + g.id); // 方便删除
+
+            li.innerText = g.groupname + " (ID:" + g.id + ")";
+            li.onclick = function () {
+                document.querySelectorAll(".user-list li").forEach(i => i.classList.remove("active"));
+                li.classList.add("active");
+                selectChat(g.id, g.groupname, 'group');
+            };
+            document.getElementById("group-list").appendChild(li);
+        }
+
+        function refreshFriendList(userObj) {
+            addFriendToUI(userObj);
+        }
+
+        // 简单刷新，实际使用可以请求后端完整列表，这里简化直接追加
+        function refreshGroupList(g) { addGroupToUI(g); }
+
+        function handleAddFriend() {
+            var idStr = prompt("请输入好友ID:");
+            if (!idStr) return; // 用户取消或未输入
+            ws.send(JSON.stringify({
+                msgid: MSG_TYPE.ADD_FRIEND,
+                id: myInfo.id,
+                friendid: parseInt(idStr)
+            }));
+        }
+        function handleCreateGroup() { ws.send(JSON.stringify({ msgid: MSG_TYPE.CREATE_GROUP, id: myInfo.id, groupname: prompt("群名称:"), groupdesc: "暂无" })); }
+        // ==========================================
+        function handleAddGroup() {
+            // 1. 先获取输入
+            var str = prompt("请输入要加入的群组 ID:");
+
+            // 2. 如果用户点了取消，或者什么都没填，直接结束，不给后端发垃圾包
+            if (!str) return;
+
+            // 3. 转成整数
+            var groupid = parseInt(str);
+
+            // 4. 二次校验：确保真的是个数字
+            if (isNaN(groupid)) {
+                alert("请输入有效的数字 ID！");
+                return;
+            }
+
+            // 5. 打印一下，确保万无一失
+            console.log("准备加群，发送 ID:", groupid);
+
+            // 6. 发送正确的包
+            ws.send(JSON.stringify({
+                msgid: MSG_TYPE.ADD_GROUP,
+                id: myInfo.id,
+                groupid: groupid
+            }));
+        }
+         // 1. 点击“删除好友”按钮
+        function handleDeleteFriend() {
+            if (currentChat.id === -1 || currentChat.type !== 'friend') return;
+
+            if (!confirm("确定要删除该好友吗？删除后将清除聊天记录。")) {
+                return;
+            }
+
+            // 发送请求给后端
+            var req = {
+                msgid: MSG_TYPE.DELETE_FRIEND_MSG, // 18
+                id: myInfo.id,
+                friendid: currentChat.id
+            };
+            ws.send(JSON.stringify(req));
+        }
+
+        // 2. 处理后端返回的 DELETE_FRIEND_ACK (19)
+        // 注意：无论是“我主动删别人”还是“别人删我”，后端都会发这个包过来
+        function handleDeleteFriendAck(json) {
+            if (json.errno !== 0) {
+                alert("删除失败: " + json.errmsg);
+                return;
+            }
+
+            // 获取要删除的好友 ID (根据后端逻辑，json.delete_id 是要移除的目标)
+            var deleteId = json.delete_id;
+
+            // A. 从左侧列表移除 DOM
+            var itemToRemove = document.querySelector(`li[data-id='friend-${deleteId}']`);
+            if (itemToRemove) {
+                itemToRemove.remove();
+            }
+
+            // B. 如果当前正打开着和这个人的聊天窗口，则清空并重置
+            if (currentChat.id === deleteId && currentChat.type === 'friend') {
+                document.getElementById("chat-title").innerText = "请选择左侧好友或群组";
+                document.getElementById("msg-box").innerHTML = "";
+                document.getElementById("btn-del-friend").classList.add("hidden");
+
+                // 重置当前会话状态
+                currentChat.id = -1;
+                currentChat.type = "";
+
+                alert("好友关系已解除");
+            } else {
+                // 如果删的是别人，或者被别人删了但没在看他，只弹个窗提示一下即可
+                console.log("好友列表已刷新，移除 ID:", deleteId);
+            }
+        }
+        function handleDeleteUser() {
+            // 第一道防线：弹窗确认
+            if (!confirm("⚠️ 高能预警 ⚠️\n\n您确定要【永久注销】您的账号吗？\n注销后，所有好友、群组、聊天记录将彻底消失且无法恢复！")) {
+                return;
+            }
+
+            // 第二道防线：输入 ID 确认
+            var input = prompt("为了确认是您本人操作，请在下方输入您的账号 ID (" + myInfo.id + ") ：");
+
+            // 检查输入是否正确
+            if (input != myInfo.id) {
+                alert("输入 ID 不匹配，操作已取消。");
+                return;
+            }
+
+            // 发送请求给后端
+            var req = {
+                msgid: MSG_TYPE.DELETE_USER_REQ, // 20
+                id: myInfo.id
+            };
+            ws.send(JSON.stringify(req));
+        }
+
+        // 2. 处理后端返回的注销结果
+        function handleDeleteUserAck(json) {
+            if (json.errno !== 0) {
+                alert("注销失败: " + json.errmsg);
+                return;
+            }
+
+            alert("您的账号已成功注销，感谢您曾经的使用，江湖再见！");
+
+            // 清空本地存储（如果有的话）
+            // 强制刷新页面，会自动回到登录界面
+            location.reload();
+        }
+
+
+
+    </script>
+</body>
+
+</html>
